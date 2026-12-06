@@ -241,6 +241,9 @@ export const listOrdersSchema = z
 
 export const STATS_PERIODS = [7, 30, 90];
 
+// The admin's "Send a test email"
+export const testEmailSchema = z.object({ to: email });
+
 export const statsSchema = z.object({
     days: z.union(STATS_PERIODS.map((value) => z.literal(value)), "Choose 7, 30 or 90 days").default(30),
 });

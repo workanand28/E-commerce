@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import connectDB from './config/mongodb.js';
 import connectCloudinary from './config/cloudinary.js';
 import { checkEnv } from './config/env.js';
+import { describeEmail, emailsInFlight } from './utils/email.js';
 import app from './app.js';
 import { LEGACY_SIZES_FILTER } from './scripts/migrate-sizes.js';
 import { expireUnpaidOrders } from './services/orderService.js';
@@ -18,6 +19,8 @@ if (errors.length) {
     console.error(`The server can't start:\n${errors.map((error) => `- ${error}`).join('\n')}`);
     process.exit(1);
 }
+
+console.log(`Emails go through ${describeEmail()}`);
 
 process.on('unhandledRejection', (reason) => console.error('Unhandled promise rejection:', reason));
 
@@ -71,6 +74,8 @@ const start = async () => {
         // Give up waiting after 10 seconds
         setTimeout(() => process.exit(1), 10 * 1000).unref()
         server.close(async () => {
+            // Let emails already on their way finish
+            await emailsInFlight()
             await mongoose.disconnect().catch(() => {})
             process.exit(0)
         })

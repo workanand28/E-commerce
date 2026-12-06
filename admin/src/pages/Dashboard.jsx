@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useId, useRef, useState } from 'react
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import PageHeader from '../components/PageHeader'
+import EmailStatus from '../components/EmailStatus'
 import { StatusBadge } from '../components/OrderParts'
 import { METHODS } from '../utils/orders'
 import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, OrdersIcon, ProductsIcon, ReturnIcon, StarIcon } from '../components/Icons'
@@ -229,6 +230,8 @@ const Dashboard = ({ token }) => {
       {stats && (
         // While another period loads, the current numbers stay, faded
         <div className={`flex flex-col gap-6 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
+          <EmailStatus token={token} />
+
           <section aria-labelledby='now-title'>
             <h2 id='now-title' className='eyebrow mb-3'>Waiting for you</h2>
             <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-4'>

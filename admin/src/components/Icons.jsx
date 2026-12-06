@@ -88,6 +88,10 @@ export const ReplyIcon = (props) => (
   <Icon {...props}><path d='M4.5 5.5h15v10h-9l-4.5 3.5v-3.5h-1.5z' /></Icon>
 )
 
+export const MailIcon = (props) => (
+  <Icon {...props}><rect x='3.5' y='5.5' width='17' height='13' rx='2' /><path d='m4 7 8 6 8-6' /></Icon>
+)
+
 // The store's name, set like the storefront header
 export function Wordmark({ className = '' }) {
   return (

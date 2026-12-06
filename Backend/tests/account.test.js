@@ -10,7 +10,7 @@ const email = vi.hoisted(() => ({
     sendPasswordResetEmail: vi.fn(),
     sendVerificationEmail: vi.fn(),
 }));
-vi.mock("../utils/email.js", () => email);
+vi.mock("../utils/email.js", async (importOriginal) => ({ ...(await importOriginal()), ...email }));
 
 const lastToken = (mock) => mock.mock.calls.at(-1)[1];
 const post = (path, body = {}, token) => {

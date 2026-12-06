@@ -3,7 +3,7 @@ import bcrypt from "bcrypt";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { createOneTimeToken, hashToken, HOUR } from "../utils/tokens.js";
-import { sendPasswordResetEmail, sendVerificationEmail } from "../utils/email.js";
+import { sendLater, sendPasswordResetEmail, sendVerificationEmail } from "../utils/email.js";
 
 const RESET_LIFETIME = HOUR;
 const VERIFY_LIFETIME = 24 * HOUR;
@@ -25,8 +25,7 @@ const findByEmail = (email) => userModel.findOne({ email }).collation({ locale: 
 // True if a link with this expiry time was sent less than RESEND_WAIT ago
 const sentRecently = (expires, lifetime) => expires && expires.getTime() - Date.now() > lifetime - RESEND_WAIT;
 
-// Gives the user a new email verification link and emails it.
-// A failed email is logged, not reported: the user can ask for another from their profile.
+// Gives the user a new email verification link; sendVerification emails it
 const startEmailVerification = async (user) => {
     const { token, hash } = createOneTimeToken();
     user.emailVerified = false;
@@ -36,12 +35,9 @@ const startEmailVerification = async (user) => {
     return token;
 };
 
-const sendVerification = async (user, token) => {
-    try {
-        await sendVerificationEmail(user, token);
-    } catch (error) {
-        console.error("Verification email delivery failed:", error instanceof Error ? error.name : "Unknown error");
-    }
+// Starts sending without waiting for the mail service; a failure is logged with its reason
+const sendVerification = (user, token) => {
+    sendLater("email confirmation", () => sendVerificationEmail(user, token));
 };
 
 //  routes forLogin User
@@ -94,7 +90,7 @@ const registerUser = async (req, res) => {
         emailVerified: false,
     })
     const verificationToken = await startEmailVerification(user);
-    await sendVerification(user, verificationToken);
+    sendVerification(user, verificationToken);
     res.status(202).json({ success: true, message: REGISTER_REPLY });
 
   } catch (error) {
@@ -142,11 +138,7 @@ const forgotPassword = async (req, res) => {
             user.passwordResetToken = hash;
             user.passwordResetExpires = new Date(Date.now() + RESET_LIFETIME);
             await user.save();
-            try {
-                await sendPasswordResetEmail(user, token);
-            } catch (error) {
-                console.log(error);
-            }
+            sendLater("password reset", () => sendPasswordResetEmail(user, token));
         }
         res.json({ success: true, message: FORGOT_REPLY });
     } catch (error) {
@@ -221,7 +213,7 @@ const resendVerification = async (req, res) => {
         const user = await findByEmail(req.body.email);
         if (user?.emailVerified === false && !sentRecently(user.emailVerifyExpires, VERIFY_LIFETIME)) {
             const verificationToken = await startEmailVerification(user);
-            await sendVerification(user, verificationToken);
+            sendVerification(user, verificationToken);
         }
         res.json({ success: true, message: RESEND_REPLY });
     } catch (error) {

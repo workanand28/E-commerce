@@ -6,6 +6,7 @@ import reviewModel from "../models/reviewModel.js";
 import { CANCELLED, RETURNED, ORDER_STATUSES, awaitingPayment } from "../utils/orderStatus.js";
 import { STORE_TIMEZONE, lastDays, startOfDay } from "../utils/storeTime.js";
 import { GOING_AHEAD, attentionCounts } from "../services/orderQueries.js";
+import { emailStatus, sendTestEmail } from "../utils/email.js";
 
 // Sizes with this many or fewer left count as running low (the same as the products page)
 export const LOW_STOCK = 5;
@@ -211,4 +212,24 @@ const getAttention = async (req, res) => {
     }
 };
 
-export { getStats, getAttention };
+// POST /api/admin/email: how emails are sent and whether the last one went out
+const getEmailStatus = (req, res) => {
+    res.json({ success: true, email: { ...emailStatus(), adminEmail: process.env.ADMIN_EMAIL } });
+};
+
+// POST /api/admin/email/test { to }: sends a test email and waits for the service's answer,
+// so the admin sees exactly why it failed
+const testEmail = async (req, res) => {
+    try {
+        await sendTestEmail(req.body.to);
+        res.json({
+            success: true,
+            message: `Test email sent to ${req.body.to}. It can take a minute to arrive; check spam too.`,
+            email: emailStatus(),
+        });
+    } catch (error) {
+        res.json({ success: false, message: error.message, email: emailStatus() });
+    }
+};
+
+export { getStats, getAttention, getEmailStatus, testEmail };

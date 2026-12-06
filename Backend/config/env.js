@@ -1,3 +1,5 @@
+import { emailProvider, emailSettingErrors } from "../utils/email.js";
+
 // Checks the settings the server needs before it starts, so a missing value fails the
 // deploy with a clear message instead of breaking requests later.
 
@@ -12,6 +14,7 @@ export const checkEnv = (env = process.env) => {
     for (const name of ["MONGODB_URL", "JWT_SECRET", "ADMIN_EMAIL", "ADMIN_PASSWORD"]) {
         if (!env[name]) errors.push(`${name} is not set`);
     }
+    errors.push(...emailSettingErrors(env));
 
     if (production) {
         // Anyone who can guess the secret can sign in as any customer or as the admin
@@ -25,14 +28,11 @@ export const checkEnv = (env = process.env) => {
         if (!env.CORS_ORIGINS) {
             errors.push("CORS_ORIGINS must list the storefront and admin addresses in production");
         }
-        if (env.RESEND_API_KEY && !env.EMAIL_FROM?.trim()) {
-            errors.push("EMAIL_FROM must be set when RESEND_API_KEY is configured");
-        }
         if (!env.STORE_URL || env.STORE_URL.includes("localhost")) {
             warnings.push("STORE_URL is not set to the live storefront, so links in emails won't work");
         }
-        if (!env.RESEND_API_KEY && !env.SMTP_HOST) {
-            warnings.push("No email provider is configured, so email requests will fail");
+        if (emailProvider(env) === "none") {
+            warnings.push("No email service is set up (RESEND_API_KEY, USESEND_API_KEY or SMTP_HOST), so no emails can be sent");
         }
         if (!env.CLOUDINARY_NAME) {
             warnings.push("Cloudinary is not set up, so products can't be added with images");

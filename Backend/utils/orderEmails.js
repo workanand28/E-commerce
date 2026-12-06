@@ -1,5 +1,5 @@
 import userModel from "../models/userModel.js";
-import { sendEmail, layout, storeUrl } from "./email.js";
+import { sendEmail, sendLater, layout, storeUrl } from "./email.js";
 import { deliveryCharge } from "./orderPricing.js";
 import { returnDeadline } from "./orderStatus.js";
 import { notifyUser } from "../services/notificationService.js";
@@ -122,8 +122,8 @@ const notificationCopy = (order, kind) => {
     return content && { type: "order", event: content[0], title: content[1], message: content[2], link: "/orders" };
 };
 
-// Emails the customer about their order. Never throws: a failed email is logged and
-// doesn't undo or fail the change that triggered it.
+// Emails the customer about their order. Never throws, and doesn't wait for the mail
+// service: a failed email is logged and doesn't undo or slow the change that triggered it.
 export const notifyCustomer = async (order, kind) => {
     const notification = notificationCopy(order, kind);
     if (notification) await notifyUser(order.userId, notification);
@@ -135,7 +135,7 @@ export const notifyCustomer = async (order, kind) => {
         const to = user?.email || order.address?.email;
         if (!to) return;
         const { subject, heading, lines } = build(order);
-        await sendEmail({
+        sendLater(`"${kind}" email for order ${order._id}`, () => sendEmail({
             to,
             subject,
             ...layout({
@@ -145,7 +145,7 @@ export const notifyCustomer = async (order, kind) => {
                 link: `${storeUrl()}/orders`,
                 footer: "You're getting this email because you ordered from Z-Collections.",
             }),
-        });
+        }));
     } catch (error) {
         console.log(`Could not send the "${kind}" email for order ${order?._id}:`, error);
     }

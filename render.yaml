@@ -35,6 +35,11 @@ services:
       # The storefront address, for links in emails
       - key: STORE_URL
         value: https://z-collection-nine.vercel.app
+      # Email over HTTPS (Render's free plan blocks SMTP ports): set USESEND_API_KEY for
+      # useSend (open source) or RESEND_API_KEY for Resend, and EMAIL_FROM, a sender on a
+      # domain verified with that service. Leave the other key empty.
+      - key: USESEND_API_KEY
+        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
@@ -56,16 +61,6 @@ services:
       - key: RAZORPAY_KEY_SECRET
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
-        sync: false
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_PORT
-        value: "587"
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
-        sync: false
-      - key: MAIL_FROM
         sync: false
       # Optional: turns on the AI stylist
       - key: GOOGLE_API_KEY
